@@ -1,5 +1,7 @@
 # dsh-free-mini-search
 
+English | [中文](README.zh.md)
+
 Minimal web search and fetch providers for DeepSeek Harness, reduced from
 [dsh-free-search](https://github.com/DDDMUC/dsh-free-search) (MIT) to four
 keyless engines (Bing, DuckDuckGo, SearXNG, AnySearch), three optional keyed
