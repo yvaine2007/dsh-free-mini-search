@@ -1,0 +1,40 @@
+{
+  "name": "@local/dsh-free-mini-search",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Minimal keyless web search and fetch for DeepSeek Harness: Bing / DuckDuckGo / SearXNG / AnySearch with fallback and cooldown, direct fetch with SSRF-safe DNS.",
+  "type": "module",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "lib/",
+    "locale/*.json",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dependencies": {
+    "@deepseek-ai/schemastery": ">=3.18.4 <4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.4",
+    "node": ">=22"
+  },
+  "license": "MIT"
+}

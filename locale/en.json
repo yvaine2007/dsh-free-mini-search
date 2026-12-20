@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH Free Mini Search",
+    "description": "Keyless web search and fetch: Bing / DuckDuckGo / SearXNG / AnySearch with fallback and cooldown, direct fetch with SSRF-safe DNS, in-process result cache."
+  }
+}

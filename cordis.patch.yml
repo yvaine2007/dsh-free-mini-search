@@ -1,0 +1,20 @@
+# dsh-free-mini-search — minimal search/fetch providers.
+# Registers one search provider (mini-search) and one fetch provider
+# (mini-fetch) into ctx.web. The plugin takes over web.searchProvider /
+# web.fetchProvider only while they are unset or dangling; explicit values
+# pointing at registered providers are kept.
+- insert:
+    - id: dsh-free-mini-search
+      name: '@local/dsh-free-mini-search'
+      config:
+        # Keyed API engines first (better snippets while quota lasts);
+        # engines whose key is missing are skipped at zero cost.
+        engines: [tavily, firecrawl, exa, bing, ddg, searxng, anysearch]
+        cacheMinutes: 5
+        takeOverFetch: true
+        # API keys for the keyed engines. Leave "" to resolve them
+        # from the DSH credentials store at search time. No secrets
+        # live in this file; a settings-UI value always wins.
+        tavilyApiKey: ""
+        firecrawlApiKey: ""
+        exaApiKey: ""
