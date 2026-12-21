@@ -4,21 +4,26 @@
 
 DeepSeek Harness 的极简网页搜索与抓取提供方，由
 [dsh-free-search](https://github.com/DDDMUC/dsh-free-search)（MIT）精简而来：
-四个免密钥引擎（Bing、DuckDuckGo、SearXNG、AnySearch）、三个可选密钥 API
-引擎（Tavily、Firecrawl、Exa），以及一个直连抓取提供方。不新增任何工具——
-复用宿主的 `web_search` / `web_fetch` 工具，并配一个紧凑的设置面板，用于
-引擎选择、缓存 TTL 与 API 密钥。
+五个免密钥引擎（Bing、DuckDuckGo、SearXNG、AnySearch、Bluesky）、三个可选
+密钥 API 引擎（Tavily、Firecrawl、Exa），以及一个直连抓取提供方。复用宿主的
+`web_search` / `web_fetch` 工具，并新增三个可选的 X / Bluesky 工具（基于免费、
+免密钥的 FxEmbed 公共 API），配一个紧凑的设置面板，用于引擎选择、缓存 TTL、
+API 密钥与新功能开关。
 
 ## 注册了什么
 
 - **`mini-search`**（WebSearchProvider）：按
-  `tavily → firecrawl → exa → bing → ddg → searxng → anysearch` 链式回退
-  （顺序可配置）。未配置密钥的密钥型引擎会被零成本跳过。失败的引擎进入冷却
-  （反爬/配额：10 分钟；瞬时错误：60 秒），链条继续向后推进。结果按 URL 去重、
-  限量、净化（剥离孤立代理对），并在进程内缓存 5 分钟。
+  `tavily → firecrawl → exa → bing → ddg → searxng → anysearch → bluesky`
+  链式回退（顺序可配置）。未配置密钥的密钥型引擎会被零成本跳过。失败的引擎
+  进入冷却（反爬/配额：10 分钟；瞬时错误：60 秒），链条继续向后推进。结果按
+  URL 去重、限量、净化（剥离孤立代理对），并在进程内缓存 5 分钟。
 - **`mini-fetch`**（WebFetchProvider）：直连 HTTP(S) 抓取，带 SSRF 安全 DNS
   （屏蔽私网/回环/链路本地/组播网段，每一跳重定向都重新校验）、gzip/deflate/br
   解码、800 KB 响应体上限、30 秒超时。
+  X/Twitter 帖子与主页 URL 会优先经 FxTwitter API 读取（直连会撞上登录墙）；
+  其余 URL 走直连路径。
+- **三个可选工具**——`x_read`、`bluesky_search` 与 `x_trends`，注册在宿主
+  工具服务上，可单独开关（见下文「X / Bluesky 工具」）。
 
 两个 id 都不与宿主内置冲突，因此可与官方提供方共存。插件**仅当
 `web.searchProvider` / `web.fetchProvider` 未设置或悬空时**（指向一个已不再
@@ -29,13 +34,15 @@ DeepSeek Harness 的极简网页搜索与抓取提供方，由
 插件页面 → **dsh-free-mini-search** → 该行的配置按钮打开设置面板。它编辑行
 配置中的易变字段，保存立即生效——无需重载插件、无需重启：
 
-- **引擎（Engines）**——全部七个引擎的复选框；列表顺序即回退顺序。取消勾选
+- **引擎（Engines）**——全部八个引擎的复选框；列表顺序即回退顺序。取消勾选
   某引擎会立即将其从链中移除。
 - **API 密钥**——Tavily / Firecrawl / Exa 密钥槽位，带「已配置/未设置」徽标、
   清除按钮，以及环境变量回退说明。密钥保存在配置文件里（`cordis.patch.yml`
   覆盖层，明文）——与 dsh-free-search 存放密钥的位置相同；除发往对应引擎的
   官方 API 外，绝不离开本机。
 - **缓存 TTL（Cache TTL）**——0–60 分钟；0 表示禁用缓存。
+- **X / Bluesky**——三个开关（X 读取、Bluesky 搜索、趋势），保存后立即生效；
+  另有两个可选文本框，可指向自托管的 FxEmbed 实例。
 
 保存通过宿主设置服务进行，因此适用常规的冲突处理：若另一个窗口先修改了配置，
 面板会刷新并要求你重试。面板中未显示的字段（冷却、Bing 市场、抓取限制、
@@ -58,8 +65,14 @@ DeepSeek Harness 的极简网页搜索与抓取提供方，由
 | `takeOverFetch` | `true` | 未设置时写入 `web.fetchProvider` |
 | `fetchMaxBytes` | `800000` | 抓取响应体上限 |
 | `fetchTimeoutMs` | `30000` | 抓取超时 |
+| `xReader` | `true` | 经 FxTwitter 读取 X 帖子/主页 URL（fetch 提供方 + `x_read` 工具） |
+| `blueskySearch` | `true` | Bluesky 搜索引擎 + `bluesky_search` 工具 |
+| `xTrends` | `true` | `x_trends` 工具 |
+| `fxApiBase` | `""` | FxTwitter API 地址；留空 = 官方公共实例 |
+| `fxBsApiBase` | `""` | FxBluesky API 地址；留空 = 官方公共实例 |
 
-`engines`、`cacheMinutes`、`tavilyApiKey`、`firecrawlApiKey` 和 `exaApiKey`
+`engines`、`cacheMinutes`、`tavilyApiKey`、`firecrawlApiKey`、`exaApiKey`、
+`xReader`、`blueskySearch`、`xTrends`、`fxApiBase` 和 `fxBsApiBase`
 是**易变**字段：设置面板可编辑它们，保存无需重载插件即可生效。其余键只能在
 补丁文件中配置。
 
@@ -75,6 +88,30 @@ DeepSeek Harness 的极简网页搜索与抓取提供方，由
 - 密钥先从配置行读取，再从宿主进程环境读取（`TAVILY_API_KEY` /
   `FIRECRAWL_API_KEY` / `EXA_API_KEY`）。无效密钥（HTTP 401/402/403）会触发
   10 分钟配额冷却，使链条落到免密钥引擎，而不是反复重试。
+
+## X / Bluesky 工具（v0.3）
+
+基于 FxEmbed 公共 API
+（[FxTwitter](https://github.com/FxEmbed/FxTwitter)、
+[FxBluesky](https://github.com/FxEmbed/FxBluesky)）——免费、免密钥、无需
+登录。三个工具都注册在宿主工具服务上，可在设置面板中单独关闭；开关保存后
+立即生效。
+
+- **`x_read`**——读取 X/Twitter 帖子或主页。接受帖子 URL
+  （`x.com/.../status/...`）、纯数字帖子 ID 或 `@handle`。返回完整正文、
+  互动数据与媒体链接；`include_thread` 可附带上下文线程，主页查询可附带
+  近期帖子。fetch 提供方（`web_fetch`）走同一条路径，因此抓取 X 链接
+  开箱即用。
+- **`bluesky_search`**——Bluesky 帖子关键词搜索，以 url/标题/摘要形式
+  返回来源，支持游标分页。Bluesky 同时作为免密钥引擎加入 `mini-search`
+  引擎链。
+- **`x_trends`**——X 或 Bluesky 的当前趋势话题。
+
+上游现状核查（2026 年 12 月）：FxTwitter 的关键词搜索端点已被上游停用
+（HTTP 503），因此本插件不提供 X 关键词搜索——请用 `web_search`。撰写时
+FxBluesky 公共实例的 `/2/search` 端点正返回 HTTP 500（上游故障）；工具与
+引擎会优雅地上报错误，搜索链继续落到其余引擎。两个项目均开源且可自托管——
+把 `fxApiBase` / `fxBsApiBase` 指向你自己的实例即可恢复任何受损端点。
 
 ## 已知限制（对比 dsh-free-search）
 
@@ -99,6 +136,9 @@ DeepSeek Harness 的极简网页搜索与抓取提供方，由
   的副本则从宿主安装作用域解析。
 - `tools/smoke.mjs` 用捆绑的 node 在插件之外演练 lib 模块
   （`node tools/smoke.mjs`）。
+- `defineTool` 来自 `@deepseek-ai/dsh-tools`，声明为*可选* peer 依赖：
+  只有宿主提供工具服务时才注册工具部分，因此在不提供该服务的宿主上插件
+  仍可工作（仅搜索 + 抓取）。
 
 ## 许可证
 

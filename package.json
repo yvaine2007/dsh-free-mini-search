@@ -1,8 +1,8 @@
 {
   "name": "@local/dsh-free-mini-search",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Minimal keyless web search and fetch for DeepSeek Harness: Bing / DuckDuckGo / SearXNG / AnySearch with fallback and cooldown, direct fetch with SSRF-safe DNS.",
+  "description": "Minimal keyless web search and fetch for DeepSeek Harness: Bing / DuckDuckGo / SearXNG / AnySearch / Bluesky with fallback and cooldown, direct fetch with SSRF-safe DNS, plus FxEmbed-powered X post/profile reading and X / Bluesky trends tools.",
   "type": "module",
   "exports": {
     ".": "./lib/index.js",
@@ -19,6 +19,17 @@
   ],
   "dependencies": {
     "@deepseek-ai/schemastery": ">=3.18.4 <4"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "^0.1.7-rc.1 || ^0.2.0-rc.1 || ^0.3.0-0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-tools": "^0.1.7-rc.1"
   },
   "dsh": {
     "bundle": {

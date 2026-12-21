@@ -1,17 +1,28 @@
-# dsh-free-mini-search — minimal search/fetch providers.
+# dsh-free-mini-search — minimal search/fetch providers + X / Bluesky tools.
 # Registers one search provider (mini-search) and one fetch provider
 # (mini-fetch) into ctx.web. The plugin takes over web.searchProvider /
 # web.fetchProvider only while they are unset or dangling; explicit values
 # pointing at registered providers are kept.
+# v0.3: Bluesky joins the keyless engine chain; the fetch provider reads
+# X post/profile URLs via the FxTwitter API; three optional tools
+# (x_read / bluesky_search / x_trends) are registered on the tools service.
 - insert:
     - id: dsh-free-mini-search
       name: '@local/dsh-free-mini-search'
       config:
         # Keyed API engines first (better snippets while quota lasts);
         # engines whose key is missing are skipped at zero cost.
-        engines: [tavily, firecrawl, exa, bing, ddg, searxng, anysearch]
+        engines: [tavily, firecrawl, exa, bing, ddg, searxng, anysearch, bluesky]
         cacheMinutes: 5
         takeOverFetch: true
+        # X / Bluesky features (FxEmbed public APIs — free, keyless):
+        xReader: true
+        blueskySearch: true
+        xTrends: true
+        # "" = official public instances (api.fxtwitter.com / api.fxbsky.app);
+        # set to a URL to point at a self-hosted FxEmbed instance.
+        fxApiBase: ""
+        fxBsApiBase: ""
         # API keys for the keyed engines. Leave "" to resolve them
         # from the DSH credentials store at search time. No secrets
         # live in this file; a settings-UI value always wins.

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DSH 免费迷你搜索",
-    "description": "免 key 网页搜索与抓取：Bing / DuckDuckGo / SearXNG / AnySearch 四引擎自动回退，直连抓取带 SSRF 防护，结果进程内缓存。"
+    "description": "免 key 网页搜索与抓取：Bing / DuckDuckGo / SearXNG / AnySearch / Bluesky 多引擎自动回退，直连抓取带 SSRF 防护，结果进程内缓存；另有基于 FxEmbed 免费 API 的 X 帖子/主页读取与 X / Bluesky 趋势工具。"
   }
 }

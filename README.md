@@ -3,23 +3,31 @@
 English | [中文](README.zh.md)
 
 Minimal web search and fetch providers for DeepSeek Harness, reduced from
-[dsh-free-search](https://github.com/DDDMUC/dsh-free-search) (MIT) to four
-keyless engines (Bing, DuckDuckGo, SearXNG, AnySearch), three optional keyed
-API engines (Tavily, Firecrawl, Exa), and a direct-connect fetch provider.
-No extra tools — it reuses the host `web_search` / `web_fetch` tools, with a
-compact settings panel for engine selection, cache TTL and API keys.
+[dsh-free-search](https://github.com/DDDMUC/dsh-free-search) (MIT) to five
+keyless engines (Bing, DuckDuckGo, SearXNG, AnySearch, Bluesky), three
+optional keyed API engines (Tavily, Firecrawl, Exa), and a direct-connect
+fetch provider. It reuses the host `web_search` / `web_fetch` tools and adds
+three optional X / Bluesky tools backed by the free, keyless FxEmbed APIs,
+with a compact settings panel for engine selection, cache TTL, API keys and
+the new features.
 
 ## What it registers
 
 - **`mini-search`** (WebSearchProvider): chains
-  `tavily → firecrawl → exa → bing → ddg → searxng → anysearch` (order
-  configurable). Keyed engines without a configured key are skipped at zero
-  cost. Failed engines get a cooldown (bot-wall/quota: 10 min, transient:
-  60 s) and the chain advances. Results are deduped by URL, capped, sanitized
-  (lone surrogates stripped), and cached in-process for 5 minutes.
+  `tavily → firecrawl → exa → bing → ddg → searxng → anysearch → bluesky`
+  (order configurable). Keyed engines without a configured key are skipped at
+  zero cost. Failed engines get a cooldown (bot-wall/quota: 10 min,
+  transient: 60 s) and the chain advances. Results are deduped by URL,
+  capped, sanitized (lone surrogates stripped), and cached in-process for
+  5 minutes.
 - **`mini-fetch`** (WebFetchProvider): direct HTTP(S) fetch with SSRF-safe DNS
   (private/loopback/link-local/multicast ranges blocked, every redirect hop
   re-validated), gzip/deflate/br decoding, 800 KB body cap, 30 s timeout.
+  X/Twitter post and profile URLs are read through the FxTwitter API first
+  (direct fetch hits a login wall); other URLs use the direct path.
+- **Three optional tools** — `x_read`, `bluesky_search` and `x_trends`,
+  registered on the host tools service and individually toggleable
+  (see [X / Bluesky tools](#x--bluesky-tools-v03)).
 
 Neither id clashes with the host built-ins, so both can coexist with the
 official providers. The plugin takes over `web.searchProvider` /
@@ -33,7 +41,7 @@ Plugins page → **dsh-free-mini-search** → the row's configure button opens t
 settings panel. It edits the volatile fields of the row config, and saves
 take effect immediately — no plugin reload, no restart:
 
-- **Engines** — checkboxes for all seven engines; the list order is the
+- **Engines** — checkboxes for all eight engines; the list order is the
   fallback order. Unchecking an engine removes it from the chain at once.
 - **API keys** — Tavily / Firecrawl / Exa key slots with configured/not-set
   badges, a clear button, and environment-variable fallback notes. Keys are
@@ -41,6 +49,9 @@ take effect immediately — no plugin reload, no restart:
   layer, plaintext) — the same place dsh-free-search kept them; they never
   leave this machine except to the matching engine's official API.
 - **Cache TTL** — 0–60 minutes; 0 disables caching.
+- **X / Bluesky** — three toggles (X reader, Bluesky search, trends) that
+  apply as soon as you save, plus two optional text fields pointing at
+  self-hosted FxEmbed instances.
 
 Saves go through the host settings service, so the usual conflict handling
 applies: if another window changed the configuration first, the panel
@@ -65,10 +76,16 @@ Bing market, fetch limits, `searxngInstances`, `anysearchApiKey`,
 | `takeOverFetch` | `true` | write `web.fetchProvider` when unset |
 | `fetchMaxBytes` | `800000` | fetch body cap |
 | `fetchTimeoutMs` | `30000` | fetch timeout |
+| `xReader` | `true` | read X post/profile URLs via FxTwitter (fetch provider + `x_read` tool) |
+| `blueskySearch` | `true` | Bluesky search engine + `bluesky_search` tool |
+| `xTrends` | `true` | `x_trends` tool |
+| `fxApiBase` | `""` | FxTwitter API base; empty = official public instance |
+| `fxBsApiBase` | `""` | FxBluesky API base; empty = official public instance |
 
-`engines`, `cacheMinutes`, `tavilyApiKey`, `firecrawlApiKey` and `exaApiKey`
-are **volatile** fields: the settings panel edits them and saves apply
-without a plugin reload. Every other key is patch-file only.
+`engines`, `cacheMinutes`, `tavilyApiKey`, `firecrawlApiKey`, `exaApiKey`,
+`xReader`, `blueskySearch`, `xTrends`, `fxApiBase` and `fxBsApiBase` are
+**volatile** fields: the settings panel edits them and saves apply without a
+plugin reload. Every other key is patch-file only.
 
 ### Keyed engine notes
 
@@ -83,6 +100,34 @@ without a plugin reload. Every other key is patch-file only.
   environment (`TAVILY_API_KEY` / `FIRECRAWL_API_KEY` / `EXA_API_KEY`).
   An invalid key (HTTP 401/402/403) triggers the 10-minute quota cooldown so
   the chain falls through to the keyless engines instead of retrying.
+
+## X / Bluesky tools (v0.3)
+
+Backed by the FxEmbed public APIs
+([FxTwitter](https://github.com/FxEmbed/FxTwitter),
+[FxBluesky](https://github.com/FxEmbed/FxBluesky)) — free, keyless, no
+login. All three tools are registered on the host tools service and can be
+toggled off in the settings panel; toggles apply as soon as you save.
+
+- **`x_read`** — reads an X/Twitter post or profile. Accepts a post URL
+  (`x.com/.../status/...`), a bare numeric post ID, or a `@handle`. Returns
+  the full text, engagement stats and media URLs; `include_thread` adds the
+  thread context, and profile lookups can include recent posts. The fetch
+  provider (`web_fetch`) uses the same path, so fetching an X link just
+  works.
+- **`bluesky_search`** — keyword search over Bluesky posts, returned as
+  url/title/snippet sources with cursor pagination. Bluesky also joins the
+  `mini-search` engine chain as a keyless engine.
+- **`x_trends`** — current trending topics on X or Bluesky.
+
+Upstream reality check (December 2026): FxTwitter's keyword-search endpoints
+are disabled upstream (HTTP 503), so X keyword search is not offered — use
+`web_search` for that. The public FxBluesky instance's `/2/search` endpoint
+was returning HTTP 500 (upstream outage) at the time of writing; the tool
+and engine report the error gracefully and the search chain falls through to
+the remaining engines. Both projects are open source and self-hostable —
+point `fxApiBase` / `fxBsApiBase` at your own instance to restore any
+impaired endpoint.
 
 ## Known limitations (vs dsh-free-search)
 
@@ -111,6 +156,10 @@ without a plugin reload. Every other key is patch-file only.
   from the host install scope.
 - `tools/smoke.mjs` exercises the lib modules outside the plugin with the
   bundled node (`node tools/smoke.mjs`).
+- `defineTool` comes from `@deepseek-ai/dsh-tools`, declared as an *optional*
+  peer dependency: the tools section registers only when the host provides
+  the service, so the plugin still works (search + fetch only) on hosts
+  without it.
 
 ## License
 

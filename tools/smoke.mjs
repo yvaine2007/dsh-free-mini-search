@@ -128,4 +128,205 @@ try {
 } catch (e) {
   console.log("SEARCH SKIP — anysearch:", String(e.message).slice(0, 120));
 }
+// --- v0.3: FxEmbed helpers (pure unit tests, no network) ---------------------
+import {
+  FXTWITTER_BASE,
+  FXBSKY_BASE,
+  FxApiError,
+  normalizeApiBase,
+  parseTwitterTarget,
+  createFxClient,
+  normalizeTweet,
+  normalizeProfile,
+  renderTweet,
+  renderProfile,
+  blueskyPostUrl,
+  blueskyResultsToSources,
+  describeFxError,
+} from "../lib/fxembed.js";
+
+// normalizeApiBase: structural validation only — custom bases may point at
+// private networks (admin-configured, never model input)
+assert.equal(normalizeApiBase("", FXTWITTER_BASE), "https://api.fxtwitter.com");
+assert.equal(normalizeApiBase("http://127.0.0.1:3000/", FXBSKY_BASE), "http://127.0.0.1:3000");
+assert.throws(() => normalizeApiBase("ftp://x.com", FXTWITTER_BASE), /http\(s\)/);
+assert.throws(() => normalizeApiBase("https://user:pass@api.fxtwitter.com", FXTWITTER_BASE), /credentials/);
+assert.throws(() => normalizeApiBase("not a url", FXTWITTER_BASE), /invalid API base/);
+
+// parseTwitterTarget
+assert.deepEqual(parseTwitterTarget("1234567890123456789"), { kind: "status", id: "1234567890123456789" });
+assert.deepEqual(parseTwitterTarget("https://x.com/user/status/1234567890123456789"), { kind: "status", id: "1234567890123456789" });
+assert.deepEqual(parseTwitterTarget("https://twitter.com/i/web/status/1234567890"), { kind: "status", id: "1234567890" });
+assert.deepEqual(parseTwitterTarget("https://fxtwitter.com/foo/status/9876543210"), { kind: "status", id: "9876543210" });
+assert.deepEqual(parseTwitterTarget("@deepseek"), { kind: "profile", handle: "deepseek" });
+assert.deepEqual(parseTwitterTarget("deepseek"), { kind: "profile", handle: "deepseek" });
+assert.deepEqual(parseTwitterTarget("https://x.com/deepseek"), { kind: "profile", handle: "deepseek" });
+assert.equal(parseTwitterTarget("https://x.com/home"), null); // blocklisted path segment
+assert.equal(parseTwitterTarget("https://example.com/user/status/1234567890"), null);
+assert.equal(parseTwitterTarget(""), null);
+
+// createFxClient: URL building, envelope handling, error classification
+const calls = [];
+const stubOk = async (url) => {
+  calls.push(String(url));
+  return {
+    status: 200,
+    statusText: "OK",
+    text: async () => JSON.stringify({ code: 200, message: "OK", echo: String(url) }),
+  };
+};
+const echoClient = createFxClient({ getBase: () => "", fallbackBase: FXBSKY_BASE, fetchImpl: stubOk });
+const echo = await echoClient.get("/2/search", { q: "hello world", count: 5, empty: "" });
+assert.equal(echo.code, 200);
+assert.equal(calls[0], "https://api.fxbsky.app/2/search?q=hello+world&count=5"); // empty params dropped
+
+const stubErr = async () => ({
+  status: 500,
+  statusText: "Internal Server Error",
+  text: async () => JSON.stringify({ code: 500, message: "upstream broken" }),
+});
+const errClient = createFxClient({ getBase: () => FXBSKY_BASE, fetchImpl: stubErr });
+await assert.rejects(
+  () => errClient.get("/2/search", null),
+  (e) => e instanceof FxApiError && e.code === 500 && /HTTP 500 — upstream broken/.test(e.message),
+);
+assert.match(describeFxError(new FxApiError("HTTP 429 — slow down", 429)), /HTTP 429/);
+
+// createFxClient: timeouts surface as descriptive errors
+const stubHang = (_url, opts) =>
+  new Promise((_resolve, reject) => {
+    opts.signal.addEventListener("abort", () => reject(new Error("aborted")));
+  });
+const hangClient = createFxClient({ getBase: () => FXBSKY_BASE, timeoutMs: 50, fetchImpl: stubHang });
+await assert.rejects(() => hangClient.get("/2/trends", null), /timed out/);
+
+// normalizeTweet / renderTweet
+const tweet = normalizeTweet({
+  id: "42",
+  url: "https://x.com/a/status/42",
+  text: "hello\nworld",
+  author: { screen_name: "a", name: "A" },
+  likes: 1234,
+  media: {
+    photos: [{ url: "https://pbs.twimg.com/x.jpg" }],
+    videos: [{ url: "https://video.twimg.com/y.mp4", thumbnail_url: "https://pbs.twimg.com/t.jpg" }],
+  },
+});
+assert.equal(tweet.id, "42");
+assert.equal(tweet.stats.likes, 1234);
+assert.equal(tweet.media.length, 2);
+assert.equal(normalizeTweet({}), null); // no id, no text → null
+const rendered = renderTweet(tweet);
+assert.match(rendered, /@a \(A\)/);
+assert.match(rendered, /hello/);
+assert.match(rendered, /world/);
+assert.match(rendered, /\[media: photo https:\/\/pbs\.twimg\.com\/x\.jpg\]/);
+
+// normalizeProfile / renderProfile
+const profile = normalizeProfile({ screen_name: "deepseek", name: "DeepSeek", statuses: 99, description: "AI" });
+assert.equal(profile.handle, "deepseek");
+assert.equal(profile.posts, 99);
+assert.equal(normalizeProfile({ name: "no handle" }), null);
+const profileText = renderProfile(profile, [tweet]);
+assert.match(profileText, /Profile @deepseek/);
+assert.match(profileText, /99 posts/);
+assert.match(profileText, /Recent posts \(1\)/);
+
+// Bluesky helpers
+assert.equal(
+  blueskyPostUrl({ author: { screen_name: "alice.bsky.social" }, id: "rkey1" }),
+  "https://bsky.app/profile/alice.bsky.social/post/rkey1",
+);
+assert.equal(blueskyPostUrl({ url: "https://bsky.app/profile/x/post/y" }), "https://bsky.app/profile/x/post/y");
+const bsSources = blueskyResultsToSources(
+  [
+    { id: "r1", text: "first post", author: { screen_name: "alice", name: "Alice" } },
+    { id: "r2", text: "second post", author: { screen_name: "bob" } },
+    { id: "r3", text: "no author, no url" },
+  ],
+  10,
+);
+assert.equal(bsSources.length, 2); // the third item cannot produce a URL
+assert.equal(bsSources[0].title, "@alice (Alice) — Bluesky");
+assert.equal(bsSources[1].title, "@bob — Bluesky");
+assert.equal(bsSources[0].snippet, "first post");
+
+// searchBluesky with a stubbed global fetch (no network): mapping + the
+// impaired-upstream error path (the public instance currently answers 500)
+import { searchBluesky } from "../lib/engines.js";
+const realFetch = globalThis.fetch;
+try {
+  globalThis.fetch = async () => ({
+    status: 200,
+    statusText: "OK",
+    text: async () =>
+      JSON.stringify({
+        code: 200,
+        results: [{ id: "r1", text: "stubbed bluesky post", author: { screen_name: "carol" } }],
+        cursor: { bottom: "next-cursor" },
+      }),
+  });
+  const bs = await searchBluesky("stub query", 5, {}, null);
+  assert.equal(bs.sources.length, 1);
+  assert.match(bs.sources[0].url, /^https:\/\/bsky\.app\/profile\/carol\/post\/r1$/);
+  globalThis.fetch = stubErr;
+  await assert.rejects(() => searchBluesky("stub query", 5, {}, null), /HTTP 500/);
+} finally {
+  globalThis.fetch = realFetch;
+}
+
+// fetch provider: X branch via FxTwitter + the xReader toggle gate
+// (stubbed global fetch; the direct path uses real Response objects).
+// DNS for x.com is stubbed too: this egress has been observed returning a
+// Teredo-range AAAA for x.com, which the SSRF guard correctly blocks — the
+// direct-path test would otherwise depend on the whims of the local resolver.
+import dns from "node:dns";
+const realDnsLookup = dns.promises.lookup;
+dns.promises.lookup = async (host, options) => {
+  if (String(host).toLowerCase() === "x.com") {
+    return [{ address: "93.184.216.34", family: 4 }];
+  }
+  return realDnsLookup.call(dns.promises, host, options);
+};
+try {
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes("/2/status/")) {
+      return {
+        status: 200,
+        statusText: "OK",
+        text: async () =>
+          JSON.stringify({
+            code: 200,
+            status: { id: "42", url: u, text: "stubbed post text", author: { screen_name: "stub" } },
+          }),
+      };
+    }
+    if (u.includes("/2/profile/")) {
+      return { status: 404, statusText: "Not Found", text: async () => JSON.stringify({ code: 404, message: "user not found" }) };
+    }
+    throw new Error("unexpected fetch target: " + u);
+  };
+  const xProvider = createFetchProvider({ xReader: true, fetchTimeoutMs: 5000 });
+  const ok = await xProvider.fetch({ url: "https://x.com/stub/status/1234567890" });
+  assert.equal(ok.statusCode, 200);
+  assert.match(ok.body.content, /stubbed post text/);
+  const bad = await xProvider.fetch({ url: "https://x.com/@nosuchuser123" });
+  assert.equal(bad.statusCode, 502); // resolves with a descriptive 502, never throws
+  assert.match(bad.body.content, /X\/Twitter lookup failed/);
+  // xReader disabled → X URLs take the direct path (proven by the stub
+  // answering with real HTML instead of an FxEmbed envelope)
+  globalThis.fetch = async () =>
+    new Response("<html>direct path</html>", { status: 200, headers: { "content-type": "text/html" } });
+  const offProvider = createFetchProvider({ xReader: false, fetchTimeoutMs: 5000 });
+  const off = await offProvider.fetch({ url: "https://x.com/stub/status/1234567890" });
+  assert.equal(off.statusCode, 200);
+  assert.equal(off.body.kind, "html");
+  assert.match(off.body.content, /direct path/);
+} finally {
+  globalThis.fetch = realFetch;
+  dns.promises.lookup = realDnsLookup;
+}
+console.log("FXEMBED OK — parsers, client, renderers, bluesky engine, fetch X branch");
+
 console.log("SMOKE TEST PASSED");
