@@ -107,6 +107,13 @@ API 密钥与新功能开关。
   引擎链。
 - **`x_trends`**——X 或 Bluesky 的当前趋势话题。
 
+**额度说明**：FxEmbed 公共实例免费，但有速率限制——**每 IP 每分钟
+1000 次请求**（[官方文档](https://docs.fxembed.com/api/introduction)）。
+这一额度远超普通 Agent 使用场景；若真的超限，API 会返回 HTTP 429，
+插件将其按配额型故障处理——引擎进入冷却并顺延到下一引擎，工具如实
+报错。重度使用可自托管 FxEmbed，并把 `fxApiBase` / `fxBsApiBase` 指向
+自己的实例。
+
 上游现状核查（2026 年 12 月）：FxTwitter 的关键词搜索端点已被上游停用
 （HTTP 503），因此本插件不提供 X 关键词搜索——请用 `web_search`。撰写时
 FxBluesky 公共实例的 `/2/search` 端点正返回 HTTP 500（上游故障）；工具与

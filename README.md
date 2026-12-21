@@ -120,6 +120,14 @@ toggled off in the settings panel; toggles apply as soon as you save.
   `mini-search` engine chain as a keyless engine.
 - **`x_trends`** — current trending topics on X or Bluesky.
 
+**Rate limits**: the public FxEmbed instances are free but rate-limited to
+**1,000 requests per minute per IP**
+([official docs](https://docs.fxembed.com/api/introduction)). That is far
+beyond typical agent usage; if it is ever exceeded the API answers HTTP 429,
+which the plugin treats as a quota failure — engines enter a cooldown and the
+search chain advances, and the tools report the error as-is. Heavy users can
+self-host FxEmbed and point `fxApiBase` / `fxBsApiBase` at their own instance.
+
 Upstream reality check (December 2026): FxTwitter's keyword-search endpoints
 are disabled upstream (HTTP 503), so X keyword search is not offered — use
 `web_search` for that. The public FxBluesky instance's `/2/search` endpoint
