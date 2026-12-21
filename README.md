@@ -118,7 +118,10 @@ toggled off in the settings panel; toggles apply as soon as you save.
 - **`bluesky_search`** — keyword search over Bluesky posts, returned as
   url/title/snippet sources with cursor pagination. Bluesky also joins the
   `mini-search` engine chain as a keyless engine.
-- **`x_trends`** — current trending topics on X or Bluesky.
+- **`x_trends`** — current trending topics on X or Bluesky. Note: the public
+  FxTwitter instance serves one fixed region (verified: no region/`woeid`
+  parameter is honored), so country-specific lists (e.g. China trends) are
+  not available through it.
 
 **Rate limits**: the public FxEmbed instances are free but rate-limited to
 **1,000 requests per minute per IP**

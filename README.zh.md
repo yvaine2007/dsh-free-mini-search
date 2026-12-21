@@ -105,7 +105,9 @@ API 密钥与新功能开关。
 - **`bluesky_search`**——Bluesky 帖子关键词搜索，以 url/标题/摘要形式
   返回来源，支持游标分页。Bluesky 同时作为免密钥引擎加入 `mini-search`
   引擎链。
-- **`x_trends`**——X 或 Bluesky 的当前趋势话题。
+- **`x_trends`**——X 或 Bluesky 的当前趋势话题。注意：FxTwitter 公共实例
+  只返回固定地区的榜单（实测不接受任何地区/`woeid` 参数），因此无法通过
+  它查看分国家榜单（如中文榜/X 中国趋势）。
 
 **额度说明**：FxEmbed 公共实例免费，但有速率限制——**每 IP 每分钟
 1000 次请求**（[官方文档](https://docs.fxembed.com/api/introduction)）。
