@@ -9,7 +9,27 @@ optional keyed API engines (Tavily, Firecrawl, Exa), and a direct-connect
 fetch provider. It reuses the host `web_search` / `web_fetch` tools and adds
 three optional X / Bluesky tools backed by the free, keyless FxEmbed APIs,
 with a compact settings panel for engine selection, cache TTL, API keys and
-the new features.
+  the new features.
+
+## Install
+
+Works on both the desktop and WEB editions (pure JS, no platform dependencies, no build step). Three methods, pick one:
+
+1. **Plugin page "Add plugin" dialog (recommended)**: npm package name `dsh-free-mini-search`, or GitHub repo `yvaine2007/dsh-free-mini-search`, or a local directory path.
+
+2. **Terminal command** (requires the `dsh` CLI; desktop profile is named `desktop`, WEB profile is named `web`):
+
+   ```sh
+   dsh plugin --profile desktop add dsh-free-mini-search
+   ```
+
+   For a GitHub source, the cloned local path also works: `dsh plugin --profile desktop add /path/to/dsh-free-mini-search`.
+
+3. **Manual** (without the CLI): add `"dsh-free-mini-search": "latest"` (or `link:/path/to/dsh-free-mini-search`) to `dependencies` in the profile's `package.json`, and add `"dsh-free-mini-search"` to the `dsh.profile.bundles` array.
+
+After installing, quit and restart DeepSeek Harness completely (the registry is rebuilt); for the WEB edition, do the same on its server-side profile.
+
+Requires Node 22+ and DSH ^0.3.0-rc.4. Keyless engines work out of the box; optional keys are documented in the Configuration section.
 
 ## What it registers
 

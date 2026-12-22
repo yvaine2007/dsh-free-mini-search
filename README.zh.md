@@ -8,7 +8,27 @@ DeepSeek Harness 的极简网页搜索与抓取提供方，由
 密钥 API 引擎（Tavily、Firecrawl、Exa），以及一个直连抓取提供方。复用宿主的
 `web_search` / `web_fetch` 工具，并新增三个可选的 X / Bluesky 工具（基于免费、
 免密钥的 FxEmbed 公共 API），配一个紧凑的设置面板，用于引擎选择、缓存 TTL、
-API 密钥与新功能开关。
+  API 密钥与新功能开关。
+
+## 安装 / Install
+
+桌面版与 WEB 版通用（纯 JS，无平台依赖、无需构建）。三种方式任选其一：
+
+1. **插件页「添加插件」对话框（推荐）**：填 npm 包名 `dsh-free-mini-search`，或 GitHub 仓库地址 `yvaine2007/dsh-free-mini-search`，或本地目录路径。
+
+2. **终端命令**（需 `dsh` CLI；桌面版 profile 名为 `desktop`，WEB 版为 `web`）：
+
+   ```sh
+   dsh plugin --profile desktop add dsh-free-mini-search
+   ```
+
+   也可用 GitHub 源克隆后的本地路径：`dsh plugin --profile desktop add /path/to/dsh-free-mini-search`。
+
+3. **手动**（无 CLI 时）：在 profile 的 `package.json` 的 `dependencies` 加 `"dsh-free-mini-search": "latest"`（或 `link:/path/to/dsh-free-mini-search`），并把 `"dsh-free-mini-search"` 加进 `dsh.profile.bundles` 数组。
+
+安装后完全退出并重启 DeepSeek Harness（注册表重建）；WEB 版在其服务端 profile 上同样操作。
+
+要求 Node 22+、DSH ^0.3.0-rc.4。免密钥引擎开箱即用；可选密钥见「配置」一节。
 
 ## 注册了什么
 
