@@ -1,8 +1,17 @@
 {
-  "name": "@local/dsh-free-mini-search",
+  "name": "dsh-free-mini-search",
   "version": "0.3.0",
-  "private": true,
   "description": "Minimal keyless web search and fetch for DeepSeek Harness: Bing / DuckDuckGo / SearXNG / AnySearch / Bluesky with fallback and cooldown, direct fetch with SSRF-safe DNS, plus FxEmbed-powered X post/profile reading and X / Bluesky trends tools.",
+  "keywords": [
+    "deepseek",
+    "dsh",
+    "search",
+    "web-search",
+    "fetch",
+    "duckduckgo",
+    "bing",
+    "searxng"
+  ],
   "type": "module",
   "exports": {
     ".": "./lib/index.js",
@@ -15,7 +24,9 @@
     "locale/*.json",
     "icon.svg",
     "cordis.patch.yml",
-    "README.md"
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
   ],
   "dependencies": {
     "@deepseek-ai/schemastery": ">=3.18.4 <4"
@@ -47,5 +58,9 @@
     "dsh": "^0.3.0-rc.4",
     "node": ">=22"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yvaine2007/dsh-free-mini-search.git"
+  }
 }
