@@ -8,7 +8,7 @@
 # (x_read / bluesky_search / x_trends) are registered on the tools service.
 - insert:
     - id: dsh-free-mini-search
-      name: '@local/dsh-free-mini-search'
+      name: 'dsh-free-mini-search'
       config:
         # Keyed API engines first (better snippets while quota lasts);
         # engines whose key is missing are skipped at zero cost.

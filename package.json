@@ -1,6 +1,6 @@
 {
   "name": "dsh-free-mini-search",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Minimal keyless web search and fetch for DeepSeek Harness: Bing / DuckDuckGo / SearXNG / AnySearch / Bluesky with fallback and cooldown, direct fetch with SSRF-safe DNS, plus FxEmbed-powered X post/profile reading and X / Bluesky trends tools.",
   "keywords": [
     "deepseek",
